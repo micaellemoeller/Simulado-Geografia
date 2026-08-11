@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulado de Geografia — Capítulo 4</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: Arial, Helvetica, sans-serif;
+    background: linear-gradient(135deg, #e8f3ff, #f7fbff);
+    color: #203040;
+    min-height: 100vh;
+  }
+  .wrap { max-width: 850px; margin: 0 auto; padding: 28px 18px 50px; }
+  .card {
+    background: white;
+    border-radius: 20px;
+    box-shadow: 0 10px 35px rgba(30,70,100,.12);
+    padding: 28px;
+  }
+  .header { text-align: center; margin-bottom: 22px; }
+  .badge {
+    display: inline-block; padding: 7px 13px; border-radius: 999px;
+    background: #e6f2ff; color: #1769aa; font-weight: 700; font-size: 13px;
+  }
+  h1 { margin: 12px 0 6px; font-size: 30px; }
+  .subtitle { color: #64748b; margin: 0; }
+  .progress-row { display:flex; justify-content:space-between; margin:20px 0 8px; font-size:14px; font-weight:700; }
+  .bar { height:10px; background:#e8eef5; border-radius:10px; overflow:hidden; }
+  .fill { height:100%; width:0; background:#2f80ed; transition:width .3s; }
+  .question-number { color:#1769aa; font-weight:800; margin-top:28px; }
+  .question { font-size:21px; line-height:1.45; font-weight:700; margin:8px 0 20px; }
+  .context {
+    background:#f6f9fc; border-left:4px solid #6ea8fe; padding:15px 17px;
+    border-radius:10px; line-height:1.55; margin:15px 0 20px;
+  }
+  .options { display:grid; gap:12px; }
+  button.option {
+    width:100%; text-align:left; padding:15px 17px; border:2px solid #dce5ee;
+    border-radius:13px; background:white; cursor:pointer; font-size:16px;
+    transition:.15s;
+  }
+  button.option:hover:not(:disabled) { border-color:#6ea8fe; background:#f4f9ff; transform:translateY(-1px); }
+  button.option:disabled { cursor:default; }
+  .correct { border-color:#24a148 !important; background:#eaf8ef !important; }
+  .wrong { border-color:#d64545 !important; background:#fff0f0 !important; }
+  .feedback {
+    display:none; margin-top:20px; padding:17px; border-radius:13px; line-height:1.5;
+  }
+  .feedback.show { display:block; }
+  .feedback.ok { background:#eaf8ef; border:1px solid #a9dfb9; }
+  .feedback.no { background:#fff1f1; border:1px solid #f0b4b4; }
+  .feedback strong { display:block; margin-bottom:5px; font-size:17px; }
+  .next {
+    display:none; margin:20px 0 0 auto; border:0; border-radius:12px;
+    padding:13px 20px; background:#1769aa; color:white; font-size:16px;
+    font-weight:700; cursor:pointer;
+  }
+  .next.show { display:block; }
+  .result { display:none; text-align:center; }
+  .result.show { display:block; }
+  .score {
+    font-size:52px; font-weight:800; color:#1769aa; margin:18px 0 4px;
+  }
+  .message { font-size:19px; font-weight:700; }
+  .review { text-align:left; margin-top:25px; }
+  .review-item { padding:13px 15px; border-radius:10px; margin:9px 0; }
+  .review-item.ok { background:#eaf8ef; }
+  .review-item.no { background:#fff1f1; }
+  .restart {
+    margin-top:22px; border:0; border-radius:12px; padding:13px 22px;
+    background:#203040; color:white; font-size:16px; font-weight:700; cursor:pointer;
+  }
+  .tip { color:#64748b; font-size:13px; text-align:center; margin-top:17px; }
+  @media(max-width:600px){
+    .card{padding:20px} h1{font-size:24px}.question{font-size:18px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card">
+    <div id="quiz">
+      <div class="header">
+        <span class="badge">GEOGRAFIA • 7º ANO</span>
+        <h1>📕 Capítulo 4 — Economia</h1>
+        <p class="subtitle">Responda uma questão por vez e descubra seu resultado no final.</p>
+      </div>
+      <div class="progress-row"><span id="progressText">Questão 1 de 15</span><span id="scoreText">0 acertos</span></div>
+      <div class="bar"><div class="fill" id="fill"></div></div>
+
+      <div class="question-number" id="qnum"></div>
+      <div class="question" id="question"></div>
+      <div class="context" id="context" style="display:none"></div>
+      <div class="options" id="options"></div>
+      <div class="feedback" id="feedback"></div>
+      <button class="next" id="next">Próxima questão →</button>
+      <div class="tip">💡 Leia com calma. Depois de responder, você verá imediatamente se acertou.</div>
+    </div>
+
+    <div class="result" id="result">
+      <div class="header">
+        <span class="badge">RESULTADO</span>
+        <h1>🎉 Simulado concluído!</h1>
+      </div>
+      <div class="score" id="finalScore"></div>
+      <div class="message" id="finalMessage"></div>
+      <p id="finalDetail"></p>
+      <div class="review">
+        <h3>📌 O que revisar</h3>
+        <div id="reviewList"></div>
+      </div>
+      <button class="restart" onclick="restart()">↻ Refazer simulado</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const questions = [
+  {
+    q: "Considerando os setores econômicos, qual alternativa classifica corretamente as atividades?",
+    c: "João cultiva soja e cria gado. Maria trabalha em uma fábrica de tecidos. Carlos trabalha em uma empresa de transporte.",
+    o: [
+      "João: secundário; Maria: terciário; Carlos: primário.",
+      "João: primário; Maria: secundário; Carlos: terciário.",
+      "João e Maria: primário; Carlos: secundário.",
+      "João: terciário; Maria: primário; Carlos: secundário."
+    ],
+    a: 1,
+    e: "A agropecuária pertence ao setor primário; a transformação industrial, ao secundário; e transporte e outros serviços, ao terciário."
+  },
+  {
+    q: "O que a cadeia produtiva abaixo demonstra?",
+    c: "Agricultor produz milho → indústria transforma o milho em alimento → transporte leva o produto → supermercado vende ao consumidor.",
+    o: [
+      "Somente o setor primário é importante para a economia.",
+      "Os setores econômicos funcionam de forma independente.",
+      "Diferentes setores econômicos podem estar ligados em uma mesma cadeia produtiva.",
+      "As atividades industriais não dependem da produção agropecuária."
+    ],
+    a: 2,
+    e: "Uma mesma mercadoria pode passar por atividades do setor primário, secundário e terciário até chegar ao consumidor."
+  },
+  {
+    q: "Sobre o Produto Interno Bruto (PIB), assinale a alternativa correta.",
+    o: [
+      "Mede somente a quantidade de pessoas que vivem nas cidades.",
+      "Representa o valor dos bens e serviços finais produzidos em determinado território durante um período.",
+      "Mede exclusivamente a distribuição de renda entre os habitantes.",
+      "Indica apenas a quantidade de produtos agrícolas produzidos no país."
+    ],
+    a: 1,
+    e: "O PIB é um indicador econômico que soma o valor dos bens e serviços finais produzidos em um território em determinado período."
+  },
+  {
+    q: "Um estudante afirmou: “Se um país possui PIB maior, seus habitantes necessariamente têm melhor qualidade de vida”. Qual é a melhor avaliação dessa afirmação?",
+    c: "Para avaliar as condições de vida de uma população, é necessário observar outros indicadores e aspectos sociais além do PIB.",
+    o: [
+      "Está correta, pois o PIB determina sozinho a qualidade de vida.",
+      "Está correta, porque países com PIB maior sempre têm menor desigualdade.",
+      "Está incorreta, pois outros indicadores e fatores sociais também devem ser analisados.",
+      "Está incorreta, porque o PIB não possui relação nenhuma com a economia."
+    ],
+    a: 2,
+    e: "O PIB é importante, mas não mostra sozinho distribuição de renda, saúde, educação e outras dimensões da qualidade de vida."
+  },
+  {
+    q: "A agropecuária possui grande importância para a economia brasileira. Ela envolve principalmente:",
+    o: [
+      "Produção de bens industriais e prestação de serviços.",
+      "Atividades de agricultura e pecuária.",
+      "Somente criação de animais em grandes propriedades.",
+      "Somente produção de alimentos para consumo interno."
+    ],
+    a: 1,
+    e: "Agropecuária é a combinação das atividades agrícolas (cultivo) e pecuárias (criação de animais)."
+  },
+  {
+    q: "Uma comunidade amazônica retira castanhas e frutos diretamente da floresta, sem cultivar essas plantas. Essa atividade é exemplo de:",
+    o: [
+      "Agricultura intensiva.",
+      "Extrativismo vegetal.",
+      "Extrativismo mineral.",
+      "Pecuária extensiva."
+    ],
+    a: 1,
+    e: "No extrativismo vegetal, produtos de origem vegetal são coletados diretamente da natureza."
+  },
+  {
+    q: "Uma empresa retira minério de ferro do subsolo para abastecer outras indústrias. Essa atividade corresponde ao:",
+    o: [
+      "Extrativismo animal.",
+      "Extrativismo vegetal.",
+      "Extrativismo mineral.",
+      "Setor terciário."
+    ],
+    a: 2,
+    e: "A retirada de minérios do subsolo é uma atividade de extrativismo mineral."
+  },
+  {
+    q: "Observe a sequência: Algodão → indústria têxtil → tecido → loja → consumidor. Qual é a principal função da indústria nessa cadeia?",
+    o: [
+      "Retirar diretamente o algodão da natureza.",
+      "Transformar uma matéria-prima em um produto com maior grau de elaboração.",
+      "Transportar o algodão entre diferentes regiões.",
+      "Realizar somente a venda do produto ao consumidor."
+    ],
+    a: 1,
+    e: "A indústria transforma matérias-primas em produtos industrializados, agregando valor ao material produzido."
+  },
+  {
+    q: "Uma cidade possui supermercados, bancos, restaurantes, escolas, hospitais, lojas, empresas de transporte e hotéis. A maioria dessas atividades pertence ao:",
+    o: [
+      "Setor primário.",
+      "Setor secundário.",
+      "Setor terciário.",
+      "Setor extrativista."
+    ],
+    a: 2,
+    e: "O setor terciário reúne principalmente comércio e prestação de serviços, como transporte, saúde, educação, bancos e turismo."
+  },
+  {
+    q: "Uma cidade recebe muitos visitantes durante determinada época do ano. Os turistas usam hotéis, restaurantes, transportes, lojas e serviços de lazer. Como o turismo pode contribuir para a economia?",
+    o: [
+      "Eliminando a necessidade de atividades agrícolas.",
+      "Movimentando diferentes atividades econômicas e gerando empregos e renda.",
+      "Pertencendo exclusivamente ao setor primário.",
+      "Dependendo apenas da atividade industrial."
+    ],
+    a: 1,
+    e: "O turismo movimenta hospedagem, alimentação, transporte, comércio e lazer, podendo gerar empregos e renda."
+  },
+  {
+    q: "Uma cidade histórica restaurou prédios antigos e passou a receber mais visitantes. Depois disso, novos restaurantes e pousadas foram criados. O caso mostra que:",
+    o: [
+      "O turismo pode estimular outras atividades econômicas.",
+      "O turismo reduz necessariamente a quantidade de empregos.",
+      "Atividades turísticas não interferem na economia local.",
+      "Somente grandes cidades podem desenvolver turismo."
+    ],
+    a: 0,
+    e: "O turismo pode criar demanda por hospedagem, alimentação, transporte, comércio e outros serviços."
+  },
+  {
+    q: "Qual alternativa classifica corretamente as fontes de energia abaixo?",
+    c: "Sol — vento — água — petróleo — carvão mineral.",
+    o: [
+      "Todas são fontes não renováveis.",
+      "Petróleo e carvão são renováveis; sol e vento são não renováveis.",
+      "Sol, vento e água são renováveis; petróleo e carvão mineral são não renováveis.",
+      "Somente a água pode ser considerada fonte renovável."
+    ],
+    a: 2,
+    e: "Sol, vento e água são fontes renováveis em escalas humanas. Petróleo e carvão mineral são combustíveis fósseis e não renováveis."
+  },
+  {
+    q: "Uma região aumentou muito o uso de combustíveis fósseis para gerar energia e, com isso, cresceram as emissões de gases de efeito estufa. O caso demonstra que:",
+    o: [
+      "Todas as fontes de energia provocam exatamente os mesmos impactos.",
+      "A escolha das fontes de energia pode estar relacionada a diferentes impactos ambientais.",
+      "Combustíveis fósseis são fontes renováveis.",
+      "A produção de energia não possui relação com questões ambientais."
+    ],
+    a: 1,
+    e: "As fontes de energia possuem características e impactos diferentes. Combustíveis fósseis estão associados à emissão de gases de efeito estufa."
+  },
+  {
+    q: "Uma fazenda produz café. O produto é beneficiado, torrado e embalado em uma indústria; depois é transportado para supermercados e cafeterias. Nesse processo aparecem principalmente:",
+    o: [
+      "Setor primário, setor secundário e setor terciário.",
+      "Somente setor primário e setor secundário.",
+      "Somente setor secundário e setor terciário.",
+      "Apenas atividades do setor terciário."
+    ],
+    a: 0,
+    e: "Produção agrícola = primário; transformação industrial = secundário; transporte e venda = terciário."
+  },
+  {
+    q: "Uma região produz soja e cria gado. A produção abastece indústrias e também é exportada. Empresas de transporte levam os produtos aos portos e hotéis e restaurantes crescem nas cidades próximas. Qual conclusão é mais adequada?",
+    o: [
+      "A economia regional depende exclusivamente da agricultura.",
+      "Somente o setor industrial participa da economia regional.",
+      "Diferentes atividades econômicas podem se relacionar e gerar empregos, renda e circulação de mercadorias.",
+      "Atividades agropecuárias não possuem relação com indústria, comércio e serviços."
+    ],
+    a: 2,
+    e: "A situação reúne agropecuária, indústria, transporte, comércio e serviços, mostrando a interdependência dos setores econômicos."
+  }
+];
+
+let current = 0, score = 0, answered = false, results = [];
+
+const qnum = document.getElementById('qnum');
+const question = document.getElementById('question');
+const context = document.getElementById('context');
+const options = document.getElementById('options');
+const feedback = document.getElementById('feedback');
+const next = document.getElementById('next');
+const progressText = document.getElementById('progressText');
+const scoreText = document.getElementById('scoreText');
+const fill = document.getElementById('fill');
+
+function render() {
+  answered = false;
+  const x = questions[current];
+  qnum.textContent = `QUESTÃO ${current + 1}`;
+  question.textContent = x.q;
+  if (x.c) { context.style.display = 'block'; context.textContent = x.c; }
+  else { context.style.display = 'none'; context.textContent = ''; }
+  options.innerHTML = '';
+  x.o.forEach((opt, i) => {
+    const b = document.createElement('button');
+    b.className = 'option';
+    b.innerHTML = `<strong>${String.fromCharCode(65+i)})</strong> ${opt}`;
+    b.onclick = () => choose(i);
+    options.appendChild(b);
+  });
+  feedback.className = 'feedback';
+  feedback.innerHTML = '';
+  next.className = 'next';
+  next.textContent = current === questions.length - 1 ? 'Ver resultado 🏆' : 'Próxima questão →';
+  progressText.textContent = `Questão ${current + 1} de ${questions.length}`;
+  scoreText.textContent = `${score} acerto${score === 1 ? '' : 's'}`;
+  fill.style.width = `${(current / questions.length) * 100}%`;
+}
+
+function choose(i) {
+  if (answered) return;
+  answered = true;
+  const x = questions[current];
+  const btns = [...document.querySelectorAll('.option')];
+  btns.forEach((b, idx) => {
+    b.disabled = true;
+    if (idx === x.a) b.classList.add('correct');
+    if (idx === i && i !== x.a) b.classList.add('wrong');
+  });
+  const ok = i === x.a;
+  if (ok) score++;
+  results.push({ok, chosen:i, correct:x.a, explanation:x.e});
+  feedback.className = 'feedback show ' + (ok ? 'ok' : 'no');
+  feedback.innerHTML = ok
+    ? `<strong>✅ Muito bem! Você acertou!</strong>${x.e}`
+    : `<strong>❌ Quase! Essa não é a resposta correta.</strong><b>Resposta certa: ${String.fromCharCode(65+x.a)}) ${x.o[x.a]}</b><br>${x.e}`;
+  scoreText.textContent = `${score} acerto${score === 1 ? '' : 's'}`;
+  fill.style.width = `${((current + 1) / questions.length) * 100}%`;
+  next.className = 'next show';
+}
+
+next.onclick = () => {
+  if (!answered) return;
+  if (current < questions.length - 1) { current++; render(); window.scrollTo({top:0, behavior:'smooth'}); }
+  else showResult();
+};
+
+function showResult() {
+  document.getElementById('quiz').style.display = 'none';
+  const r = document.getElementById('result');
+  r.className = 'result show';
+  const pct = Math.round(score / questions.length * 100);
+  document.getElementById('finalScore').textContent = `${score}/${questions.length}`;
+  let msg = pct >= 90 ? '🏆 Excelente! Domínio muito bom do capítulo.'
+          : pct >= 70 ? '👏 Muito bom! Você está no caminho certo.'
+          : pct >= 50 ? '📚 Bom começo! Vale revisar alguns conteúdos.'
+          : '💪 Vamos revisar! Você pode melhorar bastante.';
+  document.getElementById('finalMessage').textContent = msg;
+  document.getElementById('finalDetail').textContent = `Aproveitamento: ${pct}%.`;
+  const list = document.getElementById('reviewList');
+  list.innerHTML = '';
+  results.forEach((res, i) => {
+    const div = document.createElement('div');
+    div.className = 'review-item ' + (res.ok ? 'ok' : 'no');
+    div.innerHTML = `<b>Questão ${i+1}: ${res.ok ? '✅ Acertou' : '❌ Errou'}</b>${res.ok ? '' : `<br>Resposta correta: ${String.fromCharCode(65+res.correct)}`}`;
+    list.appendChild(div);
+  });
+}
+
+function restart() {
+  current = 0; score = 0; results = [];
+  document.getElementById('result').className = 'result';
+  document.getElementById('quiz').style.display = 'block';
+  window.scrollTo({top:0, behavior:'smooth'});
+  render();
+}
+render();
+</script>
+</body>
+</html>
